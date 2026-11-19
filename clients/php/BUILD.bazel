@@ -53,13 +53,16 @@ run_binary(
 # Stage the committed PHP SDK generated paths into a single TreeArtifact so the
 # drift check can diff it against the generated tree entirely inside the sandbox,
 # without reading the live working tree. The generated set is exactly the
-# generator-emitted lib/ + tests/ files plus the manifest. The hand-maintained
-# runtime/test helpers (lib/HttpClient.php, lib/PaginatedResponse.php,
-# lib/RequestOptions.php, lib/TestHelper.php) and hand-written tests
-# (DiscriminatedUnionResponseTest, MimeSmokeTest, PaginationContractTest) are NOT
-# emitted by the generator and are excluded -- as are composer.json (hand-extended
-# with dev deps), composer.lock, vendor/, .phpunit.cache/, phpstan.neon,
-# phpunit.xml, .php-cs-fixer.dist.php, README.md, LICENSE and .gitignore.
+# generator-emitted lib/ + tests/ files plus the manifest. lib/HttpClient.php is
+# part of that set: the emitter writes it from http-client-template.ts, and it
+# carries the retry rule (isRetryable) that main-api's retriedBySDKs relies on,
+# so a hand edit to the committed copy fails this check. The hand-maintained
+# runtime/test helpers lib/PaginatedResponse.php, lib/RequestOptions.php,
+# lib/TestHelper.php and hand-written tests DiscriminatedUnionResponseTest,
+# MimeSmokeTest, PaginationContractTest are not emitted by the generator and are
+# excluded, as are composer.json (hand-extended with
+# dev deps), composer.lock, vendor/, .phpunit.cache/, phpstan.neon, phpunit.xml,
+# .php-cs-fixer.dist.php, README.md, LICENSE and .gitignore.
 copy_to_directory(
     name = "committed_php_sdk_tree",
     srcs = glob(
@@ -68,7 +71,6 @@ copy_to_directory(
             "tests/**",
         ],
         exclude = [
-            "lib/HttpClient.php",
             "lib/PaginatedResponse.php",
             "lib/RequestOptions.php",
             "lib/TestHelper.php",

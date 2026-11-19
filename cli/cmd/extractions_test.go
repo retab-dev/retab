@@ -898,8 +898,13 @@ func TestExtractionsStreamCommandHasNoAgenticExtractionFlag(t *testing.T) {
 // implementation), states the requirement the server enforces (retab-large)
 // and that every document type extraction accepts is accepted (never "PDF
 // only"), that images and scans are read with OCR, that HTML, MHTML, audio
-// and body-only email count one page per 3,000 characters, and that a short
-// document runs the standard deep extraction, points long runs at
+// and body-only email count one page per 3,000 characters once the agent takes
+// the request, even if it then falls back, and that a request the agent does
+// not take (agentic extraction not available, including too many running at
+// once for the organization, or a schema without a top-level array of
+// objects) and a timed-out background run that is run again are counted and
+// billed like any standard deep extraction, that a schema without one and a
+// short document run the standard deep extraction, points long runs at
 // --background except a spreadsheet or CSV, which runs synchronously only (the
 // server refuses --background for it), and ships a working example on a
 // document that is neither a PDF nor a spreadsheet: every flag in that example
@@ -927,10 +932,15 @@ func TestAgenticExtractionHelpText(t *testing.T) {
 		}
 	}
 
-	for _, want := range []string{"retab-large", "every document type", "read with OCR", "one page per 3,000 characters", "short document", "--background", "--deep-extraction", "spreadsheet or CSV", "synchronously only"} {
+	for _, want := range []string{"retab-large", "every document type", "read with OCR", "one page per 3,000 characters", "Once the agent takes the request", "even if the request then falls back", "too many agentic extractions running at once", "A request the agent does not take", "a background run that times out and is run again", "counted and billed like any standard deep extraction", "when the schema has no top-level array of objects", "short document", "--background", "--deep-extraction", "spreadsheet or CSV", "synchronously only"} {
 		if !strings.Contains(flag.Usage, want) {
 			t.Errorf("--agentic-extraction usage does not mention %q:\n%s", want, flag.Usage)
 		}
+	}
+	// The old rule read as if "available" covered every request the agent did
+	// not take.
+	if strings.Contains(flag.Usage, "Where agentic extraction is available and the schema has a top-level array of objects") {
+		t.Errorf("--agentic-extraction usage still states the text-file count as \"where agentic extraction is available\":\n%s", flag.Usage)
 	}
 	// A spreadsheet or CSV runs synchronously only: the server answers 422 to
 	// --background for it, so the help never says it works.
